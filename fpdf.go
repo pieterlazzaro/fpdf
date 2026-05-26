@@ -4108,7 +4108,13 @@ func (f *Fpdf) RegisterAlias(alias, replacement string) {
 
 func (f *Fpdf) replaceAliases() {
 	for mode := 0; mode < 2; mode++ {
-		for alias, replacement := range f.aliasMap {
+		var aliases []string
+		for alias := range f.aliasMap {
+			aliases = append(aliases, alias)
+		}
+		sort.Strings(aliases)
+		for _, alias := range aliases {
+			replacement := f.aliasMap[alias]
 			if mode == 1 {
 				alias = utf8toutf16(alias, false)
 				replacement = utf8toutf16(replacement, false)
@@ -4605,7 +4611,14 @@ func (f *Fpdf) putimages() {
 
 	// Sort the keyList []string by the corresponding image's width.
 	if f.catalogSort {
-		sort.SliceStable(keyList, func(i, j int) bool { return f.images[keyList[i]].w < f.images[keyList[j]].w })
+		sort.SliceStable(keyList, func(i, j int) bool {
+			wi := f.images[keyList[i]].w
+			wj := f.images[keyList[j]].w
+			if wi != wj {
+				return wi < wj
+			}
+			return keyList[i] < keyList[j]
+		})
 	}
 
 	// Maintain a list of inserted image SHA-1 hashes, with their
